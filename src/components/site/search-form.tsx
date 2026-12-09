@@ -7,6 +7,8 @@ type SearchFormProps = {
   id?: string;
   defaultValue?: string;
   className?: string;
+  /** md: cabeçalho e menu. lg: abertura do catálogo. */
+  size?: 'md' | 'lg';
   /** Chamado ao enviar. Usado para fechar o menu do celular. */
   onSubmit?: () => void;
 };
@@ -15,7 +17,13 @@ type SearchFormProps = {
  * Campo de busca em formato de pílula, com a lupa à esquerda.
  * Ao enviar, abre o catálogo já filtrado: /livros?q=texto
  */
-export function SearchForm({ id = 'busca', defaultValue = '', className, onSubmit }: SearchFormProps) {
+export function SearchForm({
+  id = 'busca',
+  defaultValue = '',
+  className,
+  size = 'md',
+  onSubmit,
+}: SearchFormProps) {
   return (
     <Form action="/livros" role="search" onSubmit={onSubmit} className={cn('relative', className)}>
       <label htmlFor={id} className="sr-only">
@@ -30,7 +38,8 @@ export function SearchForm({ id = 'busca', defaultValue = '', className, onSubmi
         placeholder="Buscar livros..."
         autoComplete="off"
         className={cn(
-          'peer h-11 w-full rounded-full border border-ink/40 bg-transparent pr-4 pl-12 text-[1rem] text-ink',
+          'peer w-full rounded-full border border-ink/40 bg-transparent pr-4 pl-12 text-ink',
+          size === 'lg' ? 'h-[3.25rem] text-[1.0625rem]' : 'h-11 text-[1rem]',
           'transition-colors placeholder:text-ink/45 hover:border-ink/65',
           'focus:border-brand focus:ring-2 focus:ring-brand/30 focus:outline-none',
         )}

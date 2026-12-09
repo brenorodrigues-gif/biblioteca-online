@@ -18,8 +18,24 @@ function supabaseHostname(): string | null {
 
 const hostname = supabaseHostname();
 
+/**
+ * O servidor de desenvolvimento do Next bloqueia pedidos de outras origens.
+ * No preview do Base44 a página é aberta pelo endereço público
+ * (https://3000-<sufixo>...), que não é "localhost"; sem esta liberação os
+ * arquivos do site não carregam e a página fica sem interação.
+ * Fora do preview (BASE44_PREVIEW_MODE diferente de "1"), nada muda.
+ */
+function previewDevOrigins(): string[] {
+  if (process.env.BASE44_PREVIEW_MODE !== '1') return [];
+
+  const suffix = (process.env.BASE44_PUBLIC_HOST_SUFFIX ?? '').trim();
+  return suffix ? [`3000-${suffix}`] : [];
+}
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+
+  allowedDevOrigins: previewDevOrigins(),
 
   images: {
     // Para desligar a otimização de imagens da Vercel, crie a variável de

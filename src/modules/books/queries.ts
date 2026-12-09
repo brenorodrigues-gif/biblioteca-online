@@ -108,6 +108,19 @@ export async function searchCatalog(filters: CatalogFilters): Promise<CatalogRes
   );
 }
 
+/** Quantos livros publicados existem no acervo. Usado na apresentação da biblioteca. */
+export async function countPublishedBooks(): Promise<number> {
+  return publicQuery('contagem de livros', 0, async () => {
+    const { count, error } = await createPublicClient()
+      .from(TABLES.books)
+      .select('id', { count: 'exact', head: true })
+      .eq('status', 'published');
+
+    if (error) throw new Error(error.message);
+    return count ?? 0;
+  });
+}
+
 // ---------------------------------------------------------------------------
 // Vitrines da página inicial
 // ---------------------------------------------------------------------------

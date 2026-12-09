@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils/cn';
 const MAIN_NAV = [
   { href: '/', label: 'Início' },
   { href: '/livros', label: 'Catálogo' },
+  { href: '/categorias', label: 'Categorias' },
   { href: '/sobre', label: 'Sobre' },
   { href: '/contato', label: 'Contato' },
 ] as const;
