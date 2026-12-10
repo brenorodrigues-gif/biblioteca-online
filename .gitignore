@@ -1,0 +1,27 @@
+# Dependências baixadas pelo npm
+/node_modules
+
+# Arquivos gerados pelo Next.js
+/.next/
+/out/
+/build
+next-env.d.ts
+*.tsbuildinfo
+
+# Variáveis de ambiente: nunca vão para o GitHub
+.env
+.env.local
+.env.*.local
+
+# Vercel
+.vercel
+
+# Sistema operacional e editor
+.DS_Store
+Thumbs.db
+*.pem
+npm-debug.log*
+
+# Pacotes de montagem do projeto: não fazem parte do site
+/pacotes/
+/montar-projeto.mjs

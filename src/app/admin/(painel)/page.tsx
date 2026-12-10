@@ -1,0 +1,184 @@
+import { Badge } from '@/components/ui/badge';
+import { Card, CardBody, CardHeader } from '@/components/ui/card';
+import { EmptyState } from '@/components/ui/empty-state';
+import { Icon } from '@/components/ui/icons';
+import { formatDate, formatNumber } from '@/lib/utils/format';
+import { getDashboardStats } from '@/modules/books/admin-queries';
+import type { BookSummary } from '@/modules/books/types';
+
+type Metric = {
+  label: string;
+  value: number;
+  description: string;
+  icon: 'book' | 'check' | 'file' | 'tag' | 'users';
+};
+
+function MetricCard({ metric }: { metric: Metric }) {
+  return (
+    <Card className="min-w-0">
+      <CardBody className="flex items-start justify-between gap-3 p-4 sm:p-5">
+        <div className="min-w-0">
+          <p className="text-sm text-muted">{metric.label}</p>
+          <p className="mt-2 text-3xl font-semibold tabular-nums text-ink">
+            {formatNumber(metric.value)}
+          </p>
+          <p className="mt-1 text-xs leading-relaxed text-muted">{metric.description}</p>
+        </div>
+        <span className="grid size-10 shrink-0 place-items-center rounded-md border border-hairline bg-brand-soft text-brand">
+          <Icon name={metric.icon} size={20} />
+        </span>
+      </CardBody>
+    </Card>
+  );
+}
+
+function LatestBookRow({ book }: { book: BookSummary }) {
+  const authorNames = book.authors.map((author) => author.name).join(', ');
+
+  return (
+    <li className="flex flex-col gap-2 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex min-w-0 items-start gap-3">
+        <span className="grid size-10 shrink-0 place-items-center rounded-md bg-brand-soft text-brand">
+          <Icon name="book" size={19} />
+        </span>
+        <div className="min-w-0">
+          <p className="truncate font-medium text-ink">{book.title}</p>
+          <p className="mt-0.5 truncate text-xs text-muted">
+            {authorNames || 'Autor não informado'}
+            {book.publicationYear ? ` · ${book.publicationYear}` : ''}
+          </p>
+        </div>
+      </div>
+      <div className="flex shrink-0 items-center gap-3 pl-[3.25rem] sm:pl-0">
+        <Badge tone={book.status === 'published' ? 'success' : 'warning'}>
+          {book.status === 'published' ? 'Publicado' : 'Rascunho'}
+        </Badge>
+        <span className="text-xs text-muted">{formatDate(book.createdAt)}</span>
+      </div>
+    </li>
+  );
+}
+
+/** Visão geral do painel, com contagens consultadas diretamente no Supabase. */
+export default async function AdminDashboardPage() {
+  const stats = await getDashboardStats();
+
+  const metrics: Metric[] = [
+    {
+      label: 'Livros cadastrados',
+      value: stats.totalBooks,
+      description: 'Total no acervo',
+      icon: 'book',
+    },
+    {
+      label: 'Publicados',
+      value: stats.publishedBooks,
+      description: 'Visíveis no catálogo',
+      icon: 'check',
+    },
+    {
+      label: 'Rascunhos',
+      value: stats.draftBooks,
+      description: 'Ainda não publicados',
+      icon: 'file',
+    },
+    {
+      label: 'Categorias',
+      value: stats.totalCategories,
+      description: 'Organização do acervo',
+      icon: 'tag',
+    },
+    {
+      label: 'Autores',
+      value: stats.totalAuthors,
+      description: 'Pessoas cadastradas',
+      icon: 'users',
+    },
+  ];
+
+  return (
+    <div className="mx-auto w-full max-w-7xl">
+      <header className="mb-7 flex flex-col gap-2 sm:mb-8">
+        <p className="text-xs font-semibold tracking-[0.2em] text-brand uppercase">
+          Visão geral
+        </p>
+        <h1 className="font-serif text-3xl font-semibold text-ink sm:text-4xl">
+          Painel administrativo
+        </h1>
+        <p className="max-w-2xl text-sm leading-relaxed text-muted">
+          Acompanhe a estrutura da biblioteca e consulte os conteúdos cadastrados.
+        </p>
+      </header>
+
+      <section aria-label="Resumo da biblioteca" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+        {metrics.map((metric) => (
+          <MetricCard key={metric.label} metric={metric} />
+        ))}
+      </section>
+
+      <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(18rem,0.8fr)]">
+        <Card className="min-w-0 overflow-hidden">
+          <CardHeader
+            title="Adicionados recentemente"
+            description="Os últimos livros registrados na biblioteca."
+          />
+          {stats.latestBooks.length > 0 ? (
+            <ul className="divide-y divide-line">
+              {stats.latestBooks.map((book) => (
+                <LatestBookRow key={book.id} book={book} />
+              ))}
+            </ul>
+          ) : (
+            <CardBody>
+              <EmptyState
+                icon="book"
+                title="Ainda não há livros"
+                description="Quando os primeiros livros forem cadastrados, eles aparecerão aqui."
+                className="border-0 px-2 py-7"
+              />
+            </CardBody>
+          )}
+        </Card>
+
+        <Card className="h-fit">
+          <CardHeader title="Próximas áreas" description="O painel será liberado por etapas." />
+          <CardBody className="space-y-4">
+            <div className="flex items-start gap-3">
+              <span className="grid size-9 shrink-0 place-items-center rounded-md bg-brand-soft text-brand">
+                <Icon name="book" size={18} />
+              </span>
+              <div>
+                <p className="text-sm font-medium text-ink">Gerenciamento do catálogo</p>
+                <p className="mt-0.5 text-xs leading-relaxed text-muted">
+                  Cadastro de livros, capas, contracapas, orelhas e galeria.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-start gap-3">
+              <span className="grid size-9 shrink-0 place-items-center rounded-md bg-brand-soft text-brand">
+                <Icon name="users" size={18} />
+              </span>
+              <div>
+                <p className="text-sm font-medium text-ink">Autores e categorias</p>
+                <p className="mt-0.5 text-xs leading-relaxed text-muted">
+                  Organização e manutenção dos dados editoriais.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-start gap-3">
+              <span className="grid size-9 shrink-0 place-items-center rounded-md bg-brand-soft text-brand">
+                <Icon name="settings" size={18} />
+              </span>
+              <div>
+                <p className="text-sm font-medium text-ink">Configurações da biblioteca</p>
+                <p className="mt-0.5 text-xs leading-relaxed text-muted">
+                  Personalização do site e páginas institucionais.
+                </p>
+              </div>
+            </div>
+          </CardBody>
+        </Card>
+      </div>
+    </div>
+  );
+}
