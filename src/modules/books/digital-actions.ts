@@ -1,7 +1,13 @@
 'use server';
 
 import { BUCKETS, BOOK_PDF_MAX_BYTES } from '@/lib/constants';
-import { failure, GENERIC_ERROR_MESSAGE, SESSION_EXPIRED_MESSAGE, success, type ActionResult } from '@/lib/action-result';
+import {
+  failure,
+  GENERIC_ERROR_MESSAGE,
+  SESSION_EXPIRED_MESSAGE,
+  success,
+  type ActionResult,
+} from '@/lib/action-result';
 import { revalidatePublicSite } from '@/lib/cache/revalidate';
 import { createServerSupabase } from '@/lib/supabase/server';
 import { getAdminForAction } from '@/modules/auth/session';
@@ -10,11 +16,18 @@ import { isBookPdfStoragePath } from '@/modules/media/pdf-validation';
 import { TABLES } from '@/types/database';
 import type { BookPdfInfo } from './digital-queries';
 
-/** Salva o vínculo entre um livro existente e o PDF que acabou de ser enviado. */
+const MISSING_STRUCTURE_MESSAGE =
+  'A estrutura de PDFs ainda não foi criada. Execute supabase/sql/07-arquivos-digitais.sql no SQL Editor do Supabase.';
+
 function isMissingDocumentsTable(error: { code?: string; message?: string }): boolean {
-  return error.code === '42P01' || error.code === 'PGRST205' || /book_documents.*(not found|does not exist)/i.test(error.message ?? '');
+  return (
+    error.code === '42P01' ||
+    error.code === 'PGRST205' ||
+    /book_documents.*(not found|does not exist)/i.test(error.message ?? '')
+  );
 }
 
+/** Salva o vínculo entre um livro existente e o PDF que acabou de ser enviado. */
 export async function saveBookPdfAction(
   bookId: string,
   storagePath: string,
@@ -25,7 +38,7 @@ export async function saveBookPdfAction(
   if (!admin) return failure(SESSION_EXPIRED_MESSAGE);
 
   if (!/^[0-9a-f-]{36}$/i.test(bookId) || !isBookPdfStoragePath(storagePath, bookId)) {
-    return failure('Livro ou caminho do PDF invalido. Atualize a pagina e tente novamente.');
+    return failure('Livro ou caminho do PDF inválido. Atualize a página e tente novamente.');
   }
 
   const fileName = originalFileName
@@ -33,8 +46,13 @@ export async function saveBookPdfAction(
     .trim()
     .slice(0, 255);
 
-  if (!fileName.toLowerCase().endsWith('.pdf') || !Number.isSafeInteger(fileSize) || fileSize <= 0 || fileSize > BOOK_PDF_MAX_BYTES) {
-    return failure('Os dados do PDF sao invalidos. Envie novamente um arquivo de ate 50 MB.');
+  if (
+    !fileName.toLowerCase().endsWith('.pdf') ||
+    !Number.isSafeInteger(fileSize) ||
+    fileSize <= 0 ||
+    fileSize > BOOK_PDF_MAX_BYTES
+  ) {
+    return failure('Os dados do PDF são inválidos. Envie novamente um arquivo de até 50 MB.');
   }
 
   const supabase = await createServerSupabase();
@@ -54,7 +72,7 @@ export async function saveBookPdfAction(
       .eq('book_id', bookId)
       .maybeSingle();
     if (previousError && isMissingDocumentsTable(previousError)) {
-      return failure('A estrutura de PDFs ainda nao foi criada. Execute supabase/sql/07-arquivos-digitais.sql no SQL Editor do Supabase.');
+      return failure(MISSING_STRUCTURE_MESSAGE);
     }
     if (previousError) throw new Error(previousError.message);
 
@@ -71,6 +89,7 @@ export async function saveBookPdfAction(
     );
     if (saveError) throw new Error(saveError.message);
 
+    // O PDF antigo, se houver, sai do armazenamento.
     const oldPath = (previous as { storage_path?: string } | null)?.storage_path;
     if (oldPath && oldPath !== storagePath) {
       await removeStoredFiles(supabase, BUCKETS.pdfs, [oldPath]);
@@ -84,7 +103,7 @@ export async function saveBookPdfAction(
       uploadedAt: new Date().toISOString(),
     });
   } catch (error) {
-    console.error('[livros] Nao foi possivel salvar o PDF:', error);
+    console.error('[livros] Não foi possível salvar o PDF:', error);
     return failure(GENERIC_ERROR_MESSAGE);
   }
 }
@@ -93,7 +112,7 @@ export async function saveBookPdfAction(
 export async function deleteBookPdfAction(bookId: string): Promise<ActionResult> {
   const admin = await getAdminForAction();
   if (!admin) return failure(SESSION_EXPIRED_MESSAGE);
-  if (!/^[0-9a-f-]{36}$/i.test(bookId)) return failure('Livro invalido.');
+  if (!/^[0-9a-f-]{36}$/i.test(bookId)) return failure('Livro inválido.');
 
   const supabase = await createServerSupabase();
 
@@ -104,7 +123,7 @@ export async function deleteBookPdfAction(bookId: string): Promise<ActionResult>
       .eq('book_id', bookId)
       .maybeSingle();
     if (readError && isMissingDocumentsTable(readError)) {
-      return failure('A estrutura de PDFs ainda nao foi criada. Execute supabase/sql/07-arquivos-digitais.sql no SQL Editor do Supabase.');
+      return failure(MISSING_STRUCTURE_MESSAGE);
     }
     if (readError) throw new Error(readError.message);
 
@@ -122,7 +141,7 @@ export async function deleteBookPdfAction(bookId: string): Promise<ActionResult>
     revalidatePublicSite();
     return success('PDF removido do livro.');
   } catch (error) {
-    console.error('[livros] Nao foi possivel remover o PDF:', error);
+    console.error('[livros] Não foi possível remover o PDF:', error);
     return failure(GENERIC_ERROR_MESSAGE);
   }
 }

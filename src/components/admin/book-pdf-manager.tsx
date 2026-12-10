@@ -28,11 +28,11 @@ function formatFileSize(bytes: number): string {
 
 function formatDate(value: string): string {
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return 'Data nao informada';
+  if (Number.isNaN(date.getTime())) return 'Data não informada';
   return new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(date);
 }
 
-/** Envio, substituicao e remocao do PDF que alimenta a leitura online. */
+/** Envio, substituição e remoção do PDF que alimenta a leitura online. */
 export function BookPdfManager({
   bookId,
   bookSlug,
@@ -43,7 +43,7 @@ export function BookPdfManager({
   disabled = false,
 }: BookPdfManagerProps) {
   const inputRef = useRef<HTMLInputElement>(null);
-  const [document, setDocument] = useState<BookPdfInfo | null>(initialFile);
+  const [pdf, setPdf] = useState<BookPdfInfo | null>(initialFile);
   const [busy, setBusy] = useState<'upload' | 'delete' | null>(null);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
@@ -68,16 +68,20 @@ export function BookPdfManager({
     const saved = await saveBookPdfAction(bookId, uploaded.path, file.name, file.size);
     if (!saved.ok || !saved.data) {
       await removeUploadedBookPdf(uploaded.path, bookId);
-      setError(saved.ok ? 'O PDF foi enviado, mas nao foi possivel vincula-lo ao livro.' : saved.message);
+      setError(
+        saved.ok ? 'O PDF foi enviado, mas não foi possível vinculá-lo ao livro.' : saved.message,
+      );
       setBusy(null);
       return;
     }
 
-    setDocument(saved.data);
+    setPdf(saved.data);
     setConfirmDelete(false);
-    setMessage(readerConfigured
-      ? 'PDF enviado. O botao de leitura aparece na pagina publica quando o livro estiver publicado.'
-      : 'PDF enviado. Configure SUPABASE_SECRET_KEY no servidor para habilitar a leitura online.');
+    setMessage(
+      readerConfigured
+        ? 'PDF enviado. O botão de leitura aparece na página pública quando o livro estiver publicado.'
+        : 'PDF enviado. Configure SUPABASE_SECRET_KEY no servidor para habilitar a leitura online.',
+    );
     setBusy(null);
   }
 
@@ -89,7 +93,7 @@ export function BookPdfManager({
     if (!result.ok) {
       setError(result.message);
     } else {
-      setDocument(null);
+      setPdf(null);
       setConfirmDelete(false);
       setMessage(result.message ?? 'PDF removido.');
     }
@@ -106,7 +110,7 @@ export function BookPdfManager({
             Envie o arquivo completo para que o visitante possa ler esta obra dentro do site, sem sair da biblioteca.
           </p>
         </div>
-        {document ? <Badge tone="success">PDF cadastrado</Badge> : <Badge tone="neutral">Sem PDF</Badge>}
+        {pdf ? <Badge tone="success">PDF cadastrado</Badge> : <Badge tone="neutral">Sem PDF</Badge>}
       </div>
 
       {error ? (
@@ -127,22 +131,22 @@ export function BookPdfManager({
             <div>
               <p className="text-sm font-medium text-ink">Salve o livro primeiro</p>
               <p className="mt-1 text-sm text-muted">
-                Depois de criar o cadastro, abra a tela de edicao para liberar o envio do PDF.
+                Depois de criar o cadastro, abra a tela de edição para liberar o envio do PDF.
               </p>
             </div>
           </div>
         </div>
       ) : (
         <>
-          {document ? (
+          {pdf ? (
             <div className="mb-4 flex flex-col gap-3 rounded-md border border-line p-4 sm:flex-row sm:items-center">
               <span className="grid size-12 shrink-0 place-items-center rounded-md border border-hairline bg-brand-soft text-brand">
                 <Icon name="file" size={24} />
               </span>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-semibold text-ink" title={document.fileName}>{document.fileName}</p>
+                <p className="truncate text-sm font-semibold text-ink" title={pdf.fileName}>{pdf.fileName}</p>
                 <p className="mt-1 text-xs text-muted">
-                  {formatFileSize(document.fileSize)} · Enviado em {formatDate(document.uploadedAt)}
+                  {formatFileSize(pdf.fileSize)} · Enviado em {formatDate(pdf.uploadedAt)}
                 </p>
               </div>
               {bookSlug && readerConfigured && bookPublished ? (
@@ -159,13 +163,13 @@ export function BookPdfManager({
             </div>
           )}
 
-          {document && !bookPublished ? (
-            <p className="mb-4 text-xs text-muted">Publique o livro para liberar a leitura publica e testar o leitor.</p>
+          {pdf && !bookPublished ? (
+            <p className="mb-4 text-xs text-muted">Publique o livro para liberar a leitura pública e testar o leitor.</p>
           ) : null}
 
           {!readerConfigured ? (
             <p className="mb-4 rounded-md border border-warning/35 bg-warning-soft p-3 text-sm text-warning">
-              O envio esta disponivel, mas a leitura publica precisa da variavel <strong>SUPABASE_SECRET_KEY</strong> no servidor. Adicione-a ao .env.local e as variaveis da hospedagem.
+              O envio está disponível, mas a leitura pública precisa da variável <strong>SUPABASE_SECRET_KEY</strong> no servidor. Adicione-a ao .env.local e às variáveis da hospedagem.
             </p>
           ) : null}
 
@@ -185,9 +189,9 @@ export function BookPdfManager({
               onClick={() => inputRef.current?.click()}
             >
               {busy === 'upload' ? <Spinner size={16} /> : <Icon name="upload" size={16} />}
-              {busy === 'upload' ? 'Enviando PDF...' : document ? 'Substituir PDF' : 'Enviar PDF'}
+              {busy === 'upload' ? 'Enviando PDF...' : pdf ? 'Substituir PDF' : 'Enviar PDF'}
             </Button>
-            {document ? (
+            {pdf ? (
               <Button
                 type="button"
                 variant="danger"
@@ -197,7 +201,7 @@ export function BookPdfManager({
                 <Icon name="trash" size={15} /> Remover PDF
               </Button>
             ) : null}
-            <span className="text-xs text-muted">PDF · ate {BOOK_PDF_MAX_MEGABYTES} MB</span>
+            <span className="text-xs text-muted">PDF · até {BOOK_PDF_MAX_MEGABYTES} MB</span>
           </div>
 
           {confirmDelete ? (
@@ -209,7 +213,7 @@ export function BookPdfManager({
                 </Button>
                 <Button type="button" variant="danger" size="sm" disabled={busy !== null} onClick={handleDelete}>
                   {busy === 'delete' ? <Spinner size={14} /> : null}
-                  Confirmar remocao
+                  Confirmar remoção
                 </Button>
               </div>
             </div>
@@ -218,11 +222,11 @@ export function BookPdfManager({
       )}
 
       <p className="mt-4 text-xs leading-relaxed text-muted">
-        O envio aceita somente arquivos PDF validos de ate {BOOK_PDF_MAX_MEGABYTES} MB. O leitor do navegador permite que o visitante salve ou capture o conteudo; este recurso nao e DRM.
+        O envio aceita somente arquivos PDF válidos de até {BOOK_PDF_MAX_MEGABYTES} MB. O leitor do navegador permite que o visitante salve ou capture o conteúdo; este recurso não é DRM.
       </p>
-      {bookSlug && document && readerConfigured && bookPublished ? (
+      {bookSlug && pdf && readerConfigured && bookPublished ? (
         <p className="mt-2 text-xs text-muted">
-          Endereco de leitura: <Link className="text-brand underline underline-offset-2" href={`/ler/${bookSlug}`}>{`/ler/${bookSlug}`}</Link>
+          Endereço de leitura: <Link className="text-brand underline underline-offset-2" href={`/ler/${bookSlug}`}>{`/ler/${bookSlug}`}</Link>
         </p>
       ) : null}
     </section>

@@ -1,7 +1,15 @@
 'use client';
 
 import Image from 'next/image';
-import { useActionState, useEffect, useRef, useState, type ChangeEvent } from 'react';
+import {
+  startTransition,
+  useActionState,
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+} from 'react';
 import { useRouter } from 'next/navigation';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -18,7 +26,7 @@ import {
   type BookImageKind,
 } from '@/lib/constants';
 import { bookImageUrl } from '@/lib/storage-url';
-import { richTextToPlainText } from '@/lib/rich-text';
+import { emptyRichText } from '@/lib/rich-text';
 import { quickCreateAuthorAction } from '@/modules/authors/actions';
 import type { AuthorOption } from '@/modules/authors/types';
 import type { CategoryOption } from '@/modules/categories/types';
@@ -28,6 +36,7 @@ import { removeUploadedImages, uploadImage } from '@/modules/media/upload';
 import { bookImagePath } from '@/modules/media/validation';
 import { Spinner } from '@/components/ui/spinner';
 import { BookPdfManager } from '@/components/admin/book-pdf-manager';
+import { RichTextEditor } from '@/components/admin/rich-text-editor';
 import type { BookPdfInfo } from '@/modules/books/digital-queries';
 
 type EditableImage = {
@@ -104,6 +113,16 @@ export function BookForm({ bookId, book, authors: initialAuthors, categories, di
       router.refresh();
     }
   }, [state, bookId, router]);
+
+  // O envio é feito por aqui (e não por <form action>) para o formulário não
+  // apagar o que foi digitado quando há um erro de validação.
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    startTransition(() => {
+      formAction(formData);
+    });
+  }
 
   async function uploadFiles(kind: BookImageKind, files: File[]) {
     if (files.length === 0) return;
@@ -224,7 +243,7 @@ export function BookForm({ bookId, book, authors: initialAuthors, categories, di
   const galleryImages = images.filter((image) => image.kind === 'gallery');
 
   return (
-    <form action={formAction} className="space-y-6">
+    <form onSubmit={handleSubmit} className="space-y-6">
       <input type="hidden" name="id" value={bookId} />
       <input type="hidden" name="authorIds" value={JSON.stringify(selectedAuthorIds)} />
       <input
@@ -353,6 +372,13 @@ export function BookForm({ bookId, book, authors: initialAuthors, categories, di
           <Input
             value={newAuthorName}
             onChange={(event) => setNewAuthorName(event.currentTarget.value)}
+            onKeyDown={(event) => {
+              // O Enter cria o autor. Sem isto, ele enviaria o formulário do livro inteiro.
+              if (event.key === 'Enter') {
+                event.preventDefault();
+                void createAuthor();
+              }
+            }}
             placeholder="Nome de um novo autor"
             aria-label="Nome de um novo autor"
             maxLength={160}
@@ -386,14 +412,15 @@ export function BookForm({ bookId, book, authors: initialAuthors, categories, di
       <section className="rounded-lg border border-line bg-surface p-4 sm:p-6">
         <div className="mb-5">
           <h2 className="font-serif text-xl font-semibold text-ink">Descrição completa</h2>
-          <p className="mt-1 text-sm text-muted">Use linhas em branco para separar parágrafos. A descrição aparece na página individual do livro.</p>
+          <p className="mt-1 text-sm text-muted">
+            Aparece na página individual do livro. Selecione um trecho e use os botões para
+            formatar: negrito, título, lista, link.
+          </p>
         </div>
-        <TextAreaField
+        <RichTextEditor
           name="description"
           label="Descrição"
-          rows={12}
-          defaultValue={book ? richTextToPlainText(book.description) : ''}
-          placeholder="Apresente a obra com mais detalhes..."
+          initialValue={book?.description ?? emptyRichText()}
           error={fieldErrors.description}
         />
       </section>
