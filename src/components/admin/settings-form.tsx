@@ -252,7 +252,7 @@ export function SettingsForm({ settings }: { settings: SiteSettings }) {
           <Switch
             name="showPopularSection"
             label="Mostrar a seção “Mais populares”"
-            description="Recurso preparado para o futuro: a contagem de visitas dos livros será ligada na finalização da página do livro. Até lá, a seção continua vazia."
+            description="Mostra os livros mais visitados na página inicial. A seção só aparece quando já houver visitas registradas."
             defaultChecked={settings.showPopularSection}
           />
         </CardBody>
