@@ -41,7 +41,7 @@ export async function generateMetadata(): Promise<Metadata> {
     metadataBase: new URL(getSiteUrl()),
 
     verification: {
-      google: '<meta name="google-site-verification" content="1lZ9mGKaUacLwBbMJlr8c_LyKBgi0tgiApFSDQSKJY4" />',
+      google: '1lZ9mGKaUacLwBbMJlr8c_LyKBgi0tgiApFSDQSKJY4',
     },
 
     title: {
