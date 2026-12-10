@@ -37,8 +37,8 @@ const NAVIGATION: NavigationSection[] = [
   {
     label: 'Site',
     items: [
-      { label: 'Páginas', icon: 'file', comingSoon: true },
-      { label: 'Configurações', icon: 'settings', comingSoon: true },
+      { label: 'Páginas', href: '/admin/paginas', icon: 'file' },
+      { label: 'Configurações', href: '/admin/configuracoes', icon: 'settings' },
     ],
   },
 ];

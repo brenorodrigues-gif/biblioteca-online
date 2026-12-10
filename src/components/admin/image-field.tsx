@@ -8,16 +8,29 @@ import { Spinner } from '@/components/ui/spinner';
 import { BUCKETS, IMAGE_RULES } from '@/lib/constants';
 import { siteAssetUrl } from '@/lib/storage-url';
 import { cn } from '@/lib/utils/cn';
+import type { PrepareOptions } from '@/modules/media/resize';
 import { removeUploadedImages, uploadImage } from '@/modules/media/upload';
 import { siteAssetPath, type SiteAssetKind } from '@/modules/media/validation';
 
+/**
+ * Como cada tipo de imagem é preparada no navegador antes do envio:
+ * tamanho máximo do lado maior e, no favicon, manter o formato PNG.
+ */
+const PREPARE_OPTIONS: Record<SiteAssetKind, PrepareOptions> = {
+  logo: { maxDimension: 800 },
+  favicon: { maxDimension: 256, keepPng: true },
+  banner: { maxDimension: 2400 },
+  category: { maxDimension: 1600 },
+  author: { maxDimension: 900 },
+};
+
 type ImageFieldProps = {
-  /** Nome do campo enviado com o formulário. Exemplo: imagePath */
+  /** Nome do campo enviado com o formulário. Exemplo: logoPath */
   name: string;
   label: string;
   hint?: string;
   /** Tipo da imagem: define a pasta onde ela fica guardada. */
-  kind: Extract<SiteAssetKind, 'category' | 'author'>;
+  kind: SiteAssetKind;
   /** Caminho da imagem já salva, se houver. */
   initialPath: string | null;
   /**
@@ -27,12 +40,14 @@ type ImageFieldProps = {
    */
   savedToken: unknown;
   error?: string;
-  /** wide: moldura larga (categorias). square: moldura quadrada (fotos). */
+  /** wide: moldura larga. square: moldura quadrada. */
   shape?: 'wide' | 'square';
+  /** cover: preenche a moldura (fotos). contain: mostra inteira (logotipos). */
+  fit?: 'cover' | 'contain';
 };
 
 /**
- * Campo de imagem única para categorias e autores.
+ * Campo de imagem única: logotipo, favicon, imagem de categoria e foto de autor.
  *
  * A imagem é reduzida no navegador e enviada direto ao armazenamento.
  * Uma imagem enviada e depois trocada ou abandonada sem salvar é apagada
@@ -47,6 +62,7 @@ export function ImageField({
   savedToken,
   error,
   shape = 'wide',
+  fit = 'cover',
 }: ImageFieldProps) {
   const inputId = useId();
   const [path, setPath] = useState(initialPath ?? '');
@@ -93,7 +109,7 @@ export function ImageField({
       bucket: BUCKETS.site,
       file,
       buildPath: (extension) => siteAssetPath(kind, extension),
-      options: { maxDimension: kind === 'author' ? 900 : 1600 },
+      options: PREPARE_OPTIONS[kind],
     });
 
     setBusy(false);
@@ -127,7 +143,13 @@ export function ImageField({
           )}
         >
           {url ? (
-            <Image src={url} alt="" fill sizes="176px" className="object-cover" />
+            <Image
+              src={url}
+              alt=""
+              fill
+              sizes="176px"
+              className={fit === 'contain' ? 'object-contain p-3' : 'object-cover'}
+            />
           ) : (
             <div className="grid h-full w-full place-items-center text-muted">
               <Icon name="image" size={28} />

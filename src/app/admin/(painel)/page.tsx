@@ -1,7 +1,8 @@
+import Link from 'next/link';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Icon } from '@/components/ui/icons';
+import { Icon, type IconName } from '@/components/ui/icons';
 import { formatDate, formatNumber } from '@/lib/utils/format';
 import { getDashboardStats } from '@/modules/books/admin-queries';
 import type { BookSummary } from '@/modules/books/types';
@@ -12,6 +13,52 @@ type Metric = {
   description: string;
   icon: 'book' | 'check' | 'file' | 'tag' | 'users';
 };
+
+type Shortcut = {
+  href: string;
+  label: string;
+  description: string;
+  icon: IconName;
+};
+
+const SHORTCUTS: Shortcut[] = [
+  {
+    href: '/admin/livros/novo',
+    label: 'Cadastrar livro',
+    description: 'Adicione uma nova obra ao acervo.',
+    icon: 'plus',
+  },
+  {
+    href: '/admin/livros',
+    label: 'Gerenciar livros',
+    description: 'Publique, destaque, duplique ou exclua.',
+    icon: 'book',
+  },
+  {
+    href: '/admin/categorias',
+    label: 'Categorias',
+    description: 'Organize as seções do catálogo.',
+    icon: 'tag',
+  },
+  {
+    href: '/admin/autores',
+    label: 'Autores',
+    description: 'Cadastre e edite quem assina os livros.',
+    icon: 'users',
+  },
+  {
+    href: '/admin/paginas',
+    label: 'Páginas',
+    description: 'Sobre, Contato, Privacidade e Termos.',
+    icon: 'file',
+  },
+  {
+    href: '/admin/configuracoes',
+    label: 'Configurações do site',
+    description: 'Logotipo, banner, cores e contatos.',
+    icon: 'settings',
+  },
+];
 
 function MetricCard({ metric }: { metric: Metric }) {
   return (
@@ -42,7 +89,12 @@ function LatestBookRow({ book }: { book: BookSummary }) {
           <Icon name="book" size={19} />
         </span>
         <div className="min-w-0">
-          <p className="truncate font-medium text-ink">{book.title}</p>
+          <Link
+            href={`/admin/livros/${book.id}`}
+            className="block truncate font-medium text-ink transition-colors hover:text-brand"
+          >
+            {book.title}
+          </Link>
           <p className="mt-0.5 truncate text-xs text-muted">
             {authorNames || 'Autor não informado'}
             {book.publicationYear ? ` · ${book.publicationYear}` : ''}
@@ -106,7 +158,7 @@ export default async function AdminDashboardPage() {
           Painel administrativo
         </h1>
         <p className="max-w-2xl text-sm leading-relaxed text-muted">
-          Acompanhe a estrutura da biblioteca e consulte os conteúdos cadastrados.
+          Acompanhe a biblioteca e vá direto ao que você quer atualizar.
         </p>
       </header>
 
@@ -141,42 +193,27 @@ export default async function AdminDashboardPage() {
         </Card>
 
         <Card className="h-fit">
-          <CardHeader title="Próximas áreas" description="O painel será liberado por etapas." />
-          <CardBody className="space-y-4">
-            <div className="flex items-start gap-3">
-              <span className="grid size-9 shrink-0 place-items-center rounded-md bg-brand-soft text-brand">
-                <Icon name="book" size={18} />
-              </span>
-              <div>
-                <p className="text-sm font-medium text-ink">Gerenciamento do catálogo</p>
-                <p className="mt-0.5 text-xs leading-relaxed text-muted">
-                  Cadastro de livros, capas, contracapas, orelhas e galeria.
-                </p>
-              </div>
-            </div>
-            <div className="flex items-start gap-3">
-              <span className="grid size-9 shrink-0 place-items-center rounded-md bg-brand-soft text-brand">
-                <Icon name="users" size={18} />
-              </span>
-              <div>
-                <p className="text-sm font-medium text-ink">Autores e categorias</p>
-                <p className="mt-0.5 text-xs leading-relaxed text-muted">
-                  Organização e manutenção dos dados editoriais.
-                </p>
-              </div>
-            </div>
-            <div className="flex items-start gap-3">
-              <span className="grid size-9 shrink-0 place-items-center rounded-md bg-brand-soft text-brand">
-                <Icon name="settings" size={18} />
-              </span>
-              <div>
-                <p className="text-sm font-medium text-ink">Configurações da biblioteca</p>
-                <p className="mt-0.5 text-xs leading-relaxed text-muted">
-                  Personalização do site e páginas institucionais.
-                </p>
-              </div>
-            </div>
-          </CardBody>
+          <CardHeader title="Atalhos" description="Ações mais usadas." />
+          <ul className="divide-y divide-line">
+            {SHORTCUTS.map((shortcut) => (
+              <li key={shortcut.href}>
+                <Link
+                  href={shortcut.href}
+                  className="flex items-start gap-3 px-5 py-3.5 transition-colors hover:bg-white/[0.035]"
+                >
+                  <span className="grid size-9 shrink-0 place-items-center rounded-md bg-brand-soft text-brand">
+                    <Icon name={shortcut.icon} size={18} />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-sm font-medium text-ink">{shortcut.label}</span>
+                    <span className="mt-0.5 block text-xs leading-relaxed text-muted">
+                      {shortcut.description}
+                    </span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
         </Card>
       </div>
     </div>
