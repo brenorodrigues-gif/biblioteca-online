@@ -38,6 +38,9 @@ const CONTAINER_TYPES = new Set([
   'blockquote',
 ]);
 
+/** Blocos que apenas guardam outros blocos (não têm texto próprio). */
+const WRAPPER_TYPES = new Set(['bulletList', 'orderedList', 'listItem', 'blockquote']);
+
 /** Formatações simples aceitas dentro do texto. */
 const SIMPLE_MARK_TYPES = new Set(['bold', 'italic', 'underline']);
 
@@ -179,26 +182,42 @@ export function parseRichTextInput(value: unknown): RichTextDoc {
   return plainTextToRichText(value);
 }
 
-/** Extrai só as palavras, sem formatação. Usado em resumos e metadados. */
+/**
+ * Extrai o texto sem formatação.
+ *
+ * Cada bloco (parágrafo, título, item de lista, citação) vira um parágrafo,
+ * separado do seguinte por uma linha em branco. É o formato que o campo de
+ * descrição do painel mostra e que plainTextToRichText lê de volta, então
+ * editar e salvar um livro não junta mais os parágrafos.
+ */
 export function richTextToPlainText(doc: RichTextDoc | null | undefined): string {
   if (!doc || !Array.isArray(doc.content)) return '';
-  const pieces: string[] = [];
+
+  const blocks: string[] = [];
+
+  const inlineText = (node: RichTextNode): string => {
+    if (node.type === 'text') return node.text ?? '';
+    if (node.type === 'hardBreak') return ' ';
+    return (node.content ?? []).map((child) => inlineText(child)).join('');
+  };
 
   const visit = (node: RichTextNode): void => {
-    if (node.type === 'text') {
-      pieces.push(node.text ?? '');
+    if (WRAPPER_TYPES.has(node.type)) {
+      (node.content ?? []).forEach(visit);
       return;
     }
-    if (node.type === 'hardBreak') {
-      pieces.push(' ');
-      return;
-    }
-    (node.content ?? []).forEach(visit);
-    pieces.push(' ');
+
+    const text = inlineText(node).replace(/\s+/g, ' ').trim();
+    if (text.length > 0) blocks.push(text);
   };
 
   doc.content.forEach(visit);
-  return pieces.join('').replace(/\s+/g, ' ').trim();
+  return blocks.join('\n\n');
+}
+
+/** Texto em uma linha só, sem quebras. Use em resumos e descrições de buscadores. */
+export function richTextToSingleLine(doc: RichTextDoc | null | undefined): string {
+  return richTextToPlainText(doc).replace(/\s+/g, ' ').trim();
 }
 
 export function isRichTextEmpty(doc: RichTextDoc | null | undefined): boolean {

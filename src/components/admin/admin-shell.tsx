@@ -30,8 +30,8 @@ const NAVIGATION: NavigationSection[] = [
     label: 'Conteúdo',
     items: [
       { label: 'Livros', href: '/admin/livros', icon: 'book' },
-      { label: 'Autores', icon: 'users', comingSoon: true },
-      { label: 'Categorias', icon: 'tag', comingSoon: true },
+      { label: 'Autores', href: '/admin/autores', icon: 'users' },
+      { label: 'Categorias', href: '/admin/categorias', icon: 'tag' },
     ],
   },
   {
@@ -57,7 +57,8 @@ function AdminNavigation({ onNavigate }: { onNavigate: () => void }) {
             {section.items.map((item) => {
               const active = Boolean(
                 item.href &&
-                  (pathname === item.href || (item.href !== '/admin' && pathname.startsWith(`${item.href}/`))),
+                  (pathname === item.href ||
+                    (item.href !== '/admin' && pathname.startsWith(`${item.href}/`))),
               );
 
               return (
